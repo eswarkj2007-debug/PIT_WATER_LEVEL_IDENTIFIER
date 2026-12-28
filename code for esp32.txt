@@ -1,0 +1,109 @@
+```cpp
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+
+// LCD Configuration
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+// Ultrasonic Sensor Pins
+#define TRIG_PIN 5
+#define ECHO_PIN 18
+
+// LED Pins
+#define GREEN_LED 25
+#define YELLOW_LED 26
+#define RED_LED 27
+
+// Buzzer Pin
+#define BUZZER 33
+
+// Drum/Pit Calibration
+// Change these values after measuring your pit.
+
+float emptyDistance = 100.0;
+float fullDistance = 10.0;
+
+// Water Level Variables
+float distance;
+float waterPercentage;
+
+String waterStatus;
+
+
+// Function to measure distance
+float getDistance()
+{
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(3);
+
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG_PIN, LOW);
+
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+
+  if (duration == 0)
+  {
+    return -1;
+  }
+
+  float measuredDistance = duration * 0.0343 / 2;
+
+  return measuredDistance;
+}
+
+
+// Function to calculate water percentage
+float calculateWaterLevel(float distance)
+{
+  float percentage =
+    ((emptyDistance - distance) /
+    (emptyDistance - fullDistance)) * 100;
+
+  percentage = constrain(percentage, 0, 100);
+
+  return percentage;
+}
+
+
+// Function to identify water level
+String identifyWaterLevel(float percentage)
+{
+  if (percentage >= 85)
+  {
+    return "CRITICAL";
+  }
+
+  else if (percentage >= 60)
+  {
+    return "HIGH";
+  }
+
+  else if (percentage >= 30)
+  {
+    return "MEDIUM";
+  }
+
+  else
+  {
+    return "LOW";
+  }
+}
+
+
+// Function to control LEDs and buzzer
+void controlIndicators(String status)
+{
+  // Turn OFF all indicators first
+  digitalWrite(GREEN_LED, LOW);
+  digitalWrite(YELLOW_LED, LOW);
+  digitalWrite(RED_LED, LOW);
+  digitalWrite(BUZZER, LOW);
+
+  if (status == "LOW")
+  {
+    digitalWrite(GREEN_LED, HIGH);
+  }
+
+  else if (status == "MEDIUM")
